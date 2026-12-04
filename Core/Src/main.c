@@ -82,6 +82,11 @@ static uint8_t g_btn_stable_pressed = 0U;
 static uint8_t g_btn_long_handled = 0U;
 static uint32_t g_btn_debounce_tick = 0U;
 static uint32_t g_btn_press_tick = 0U;
+/* Per-pin arming: a button pin is honored only after it has been seen HIGH (released) once.
+ * - Proteus C8: PC13_RTC reads stuck LOW in VSM -> never armed -> PB1 alone drives the logic
+ * - Nucleo RB : button held across an IWDG reset is ignored until it is released */
+static uint8_t g_btn_armed_pc13 = 0U;
+static uint8_t g_btn_armed_pb1 = 0U;
 
 /* Periodic UART telemetry timestamp */
 static uint32_t g_uart_last_tick = 0U;
@@ -159,8 +164,14 @@ static void App_ApplyPwmControl(uint16_t raw_adc)
 static uint8_t App_IsButtonPressed(void)
 {
   /* Active-Low on PC13 (Nucleo B1) or PB1 (Proteus VSM mirror pin) */
-  if ((HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin) == GPIO_PIN_RESET) ||
-      (HAL_GPIO_ReadPin(B1_SIM_GPIO_Port, B1_SIM_Pin) == GPIO_PIN_RESET))
+  uint8_t pc13_low = (HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin) == GPIO_PIN_RESET) ? 1U : 0U;
+  uint8_t pb1_low  = (HAL_GPIO_ReadPin(B1_SIM_GPIO_Port, B1_SIM_Pin) == GPIO_PIN_RESET) ? 1U : 0U;
+
+  if (pc13_low == 0U) { g_btn_armed_pc13 = 1U; }
+  if (pb1_low == 0U)  { g_btn_armed_pb1 = 1U; }
+
+  if (((g_btn_armed_pc13 != 0U) && (pc13_low != 0U)) ||
+      ((g_btn_armed_pb1 != 0U) && (pb1_low != 0U)))
   {
     return 1U;
   }
@@ -344,13 +355,13 @@ int main(void)
 
   g_uart_last_tick = HAL_GetTick();
   g_btn_debounce_tick = g_uart_last_tick;
-  if (App_IsButtonPressed() != 0U)
-  {
-    /* Ignore button until released if still held across an IWDG reset */
-    g_btn_last_raw = 1U;
-    g_btn_stable_pressed = 1U;
-    g_btn_long_handled = 1U;
-  }
+  /* Arm button pins that are currently released (a pin stuck/held LOW stays disarmed) */
+  g_btn_armed_pc13 = 0U;
+  g_btn_armed_pb1 = 0U;
+  g_btn_last_raw = App_IsButtonPressed();   /* always 0 here: only released pins get armed */
+  g_btn_stable_pressed = g_btn_last_raw;
+  App_SendString((g_btn_armed_pb1 != 0U) ? "[BTN] PB1 armed (Proteus SW1)\r\n" : "[BTN] PB1 LOW at boot -> disarmed\r\n");
+  App_SendString((g_btn_armed_pc13 != 0U) ? "[BTN] PC13 armed (Nucleo B1)\r\n" : "[BTN] PC13 LOW at boot -> disarmed\r\n");
   /* USER CODE END 2 */
 
   /* Infinite loop */

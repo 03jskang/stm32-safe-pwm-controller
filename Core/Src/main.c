@@ -21,7 +21,8 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include <stdio.h>
+#include <string.h>
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -31,7 +32,9 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-
+#define PWM_PERIOD_COUNTS     3600UL
+#define PWM_CCR_HALF          1800UL
+#define UART_REPORT_PERIOD_MS 200UL
 /* USER CODE END PD */
 
 /* Private macro -------------------------------------------------------------*/
@@ -51,7 +54,8 @@ TIM_HandleTypeDef htim3;
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
-
+static volatile uint16_t g_pwm_ccr = PWM_CCR_HALF;
+static uint32_t g_uart_last_tick = 0U;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -69,7 +73,17 @@ static void MX_TIM1_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-
+static void App_SendStatusReport(void)
+{
+  char msg[96];
+  uint32_t duty_x10 = ((uint32_t)g_pwm_ccr * 1000UL) / PWM_PERIOD_COUNTS;
+  int len = snprintf(msg, sizeof(msg), "[STAT] Duty=%2lu.%1lu%% (CCR=%4u)\r\n",
+                     (unsigned long)(duty_x10 / 10UL), (unsigned long)(duty_x10 % 10UL), g_pwm_ccr);
+  if (len > 0)
+  {
+    HAL_UART_Transmit(&huart2, (uint8_t *)msg, (uint16_t)len, 50U);
+  }
+}
 /* USER CODE END 0 */
 
 /**
@@ -108,13 +122,28 @@ int main(void)
   MX_IWDG_Init();
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
-
-/* USER CODE END 2 */
+  HAL_IWDG_Refresh(&hiwdg);
+  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, PWM_CCR_HALF);
+  if (HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  __HAL_TIM_MOE_ENABLE(&htim1);
+  g_uart_last_tick = HAL_GetTick();
+  /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
-
-/* USER CODE END WHILE */
+  while (1)
+  {
+    uint32_t now_ms = HAL_GetTick();
+    HAL_IWDG_Refresh(&hiwdg);
+    if ((now_ms - g_uart_last_tick) >= UART_REPORT_PERIOD_MS)
+    {
+      g_uart_last_tick = now_ms;
+      App_SendStatusReport();
+    }
+    /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
 

@@ -76,7 +76,10 @@ void Error_Handler(void);
 #define SWO_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
-
+#ifndef ADC_DBG_Pin
+#define ADC_DBG_Pin GPIO_PIN_0
+#define ADC_DBG_GPIO_Port GPIOB
+#endif
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

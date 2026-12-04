@@ -32,6 +32,9 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
+#define ADC_MAX_RAW           4095UL
+#define ADC_VREF_MV           3300UL
+#define PWM_ARR_MAX           3599UL
 #define PWM_PERIOD_COUNTS     3600UL
 #define PWM_CCR_HALF          1800UL
 #define UART_REPORT_PERIOD_MS 200UL
@@ -54,6 +57,8 @@ TIM_HandleTypeDef htim3;
 UART_HandleTypeDef huart2;
 
 /* USER CODE BEGIN PV */
+static volatile uint16_t g_adc_raw = 0U;
+static volatile uint32_t g_voltage_mv = 0U;
 static volatile uint16_t g_pwm_ccr = PWM_CCR_HALF;
 static uint32_t g_uart_last_tick = 0U;
 /* USER CODE END PV */
@@ -73,12 +78,23 @@ static void MX_TIM1_Init(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static void App_ApplyPwmControl(uint16_t raw_adc)
+{
+  if (raw_adc > ADC_MAX_RAW) { raw_adc = (uint16_t)ADC_MAX_RAW; }
+  uint32_t voltage_mv = ((uint32_t)raw_adc * ADC_VREF_MV) / ADC_MAX_RAW;
+  uint32_t target_ccr = ((uint32_t)raw_adc * PWM_ARR_MAX) / ADC_MAX_RAW;
+  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, target_ccr);
+  g_voltage_mv = voltage_mv;
+  g_pwm_ccr = (uint16_t)target_ccr;
+}
+
 static void App_SendStatusReport(void)
 {
   char msg[96];
   uint32_t duty_x10 = ((uint32_t)g_pwm_ccr * 1000UL) / PWM_PERIOD_COUNTS;
-  int len = snprintf(msg, sizeof(msg), "[STAT] Duty=%2lu.%1lu%% (CCR=%4u)\r\n",
-                     (unsigned long)(duty_x10 / 10UL), (unsigned long)(duty_x10 % 10UL), g_pwm_ccr);
+  int len = snprintf(msg, sizeof(msg), "[STAT] V=%4lumV | Duty=%2lu.%1lu%% (CCR=%4u)\r\n",
+                     (unsigned long)g_voltage_mv, (unsigned long)(duty_x10 / 10UL),
+                     (unsigned long)(duty_x10 % 10UL), g_pwm_ccr);
   if (len > 0)
   {
     HAL_UART_Transmit(&huart2, (uint8_t *)msg, (uint16_t)len, 50U);
@@ -124,11 +140,13 @@ int main(void)
   /* USER CODE BEGIN 2 */
   HAL_IWDG_Refresh(&hiwdg);
   __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, PWM_CCR_HALF);
-  if (HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1) != HAL_OK)
-  {
-    Error_Handler();
-  }
+  if (HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_1) != HAL_OK) { Error_Handler(); }
   __HAL_TIM_MOE_ENABLE(&htim1);
+
+  if (HAL_ADCEx_Calibration_Start(&hadc1) != HAL_OK) { hadc1.State = HAL_ADC_STATE_READY; }
+  if (HAL_ADC_Start_DMA(&hadc1, (uint32_t *)&g_adc_raw, 1U) != HAL_OK) { Error_Handler(); }
+  if (HAL_TIM_Base_Start(&htim3) != HAL_OK) { Error_Handler(); }
+
   g_uart_last_tick = HAL_GetTick();
   /* USER CODE END 2 */
 
@@ -239,8 +257,13 @@ static void MX_ADC1_Init(void)
     Error_Handler();
   }
   /* USER CODE BEGIN ADC1_Init 2 */
-
-/* USER CODE END ADC1_Init 2 */
+  if (hadc1.Init.ExternalTrigConv != ADC_EXTERNALTRIGCONV_T3_TRGO)
+  {
+    hadc1.Init.ExternalTrigConv = ADC_EXTERNALTRIGCONV_T3_TRGO;
+    if (HAL_ADC_Init(&hadc1) != HAL_OK) { Error_Handler(); }
+    if (HAL_ADC_ConfigChannel(&hadc1, &sConfig) != HAL_OK) { Error_Handler(); }
+  }
+  /* USER CODE END ADC1_Init 2 */
 
 }
 
@@ -480,12 +503,24 @@ static void MX_GPIO_Init(void)
   HAL_NVIC_EnableIRQ(B1_EXTI_IRQn);
 
   /* USER CODE BEGIN MX_GPIO_Init_2 */
-
-/* USER CODE END MX_GPIO_Init_2 */
+  HAL_GPIO_WritePin(ADC_DBG_GPIO_Port, ADC_DBG_Pin, GPIO_PIN_RESET);
+  GPIO_InitStruct.Pin = ADC_DBG_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+  HAL_GPIO_Init(ADC_DBG_GPIO_Port, &GPIO_InitStruct);
+  /* USER CODE END MX_GPIO_Init_2 */
 }
 
 /* USER CODE BEGIN 4 */
-
+void HAL_ADC_ConvCpltCallback(ADC_HandleTypeDef *hadc)
+{
+  if (hadc->Instance == ADC1)
+  {
+    HAL_GPIO_TogglePin(ADC_DBG_GPIO_Port, ADC_DBG_Pin);
+    App_ApplyPwmControl(g_adc_raw);
+  }
+}
 /* USER CODE END 4 */
 
 /**

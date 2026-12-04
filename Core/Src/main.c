@@ -47,7 +47,7 @@ typedef enum
 #define OVP_ENTER_MV          2800UL   /* Over-voltage enter threshold (> 2800 mV) */
 #define OVP_EXIT_MV           2700UL   /* Over-voltage exit threshold  (< 2700 mV) */
 
-#define BTN_DEBOUNCE_MS       30UL
+#define BTN_DEBOUNCE_MS       10UL
 #define BTN_LONG_PRESS_MS     1500UL
 #define UART_REPORT_PERIOD_MS 200UL
 /* USER CODE END PD */
@@ -99,6 +99,7 @@ static void MX_TIM1_Init(void);
 /* USER CODE BEGIN PFP */
 static void App_SendString(const char *str);
 static void App_ApplyPwmControl(uint16_t raw_adc);
+static uint8_t App_IsButtonPressed(void);
 static void App_ProcessButton(uint32_t now_ms);
 static void App_SendStatusReport(void);
 /* USER CODE END PFP */
@@ -155,10 +156,21 @@ static void App_ApplyPwmControl(uint16_t raw_adc)
   g_pwm_ccr = (uint16_t)target_ccr;
 }
 
+static uint8_t App_IsButtonPressed(void)
+{
+  /* Active-Low on PC13 (Nucleo B1) or PB1 (Proteus VSM mirror pin) */
+  if ((HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin) == GPIO_PIN_RESET) ||
+      (HAL_GPIO_ReadPin(B1_SIM_GPIO_Port, B1_SIM_Pin) == GPIO_PIN_RESET))
+  {
+    return 1U;
+  }
+  return 0U;
+}
+
 static void App_ProcessButton(uint32_t now_ms)
 {
-  /* PC13 B1 button is Active-Low (GPIO_PIN_RESET when pressed) */
-  uint8_t raw_pressed = (HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin) == GPIO_PIN_RESET) ? 1U : 0U;
+  /* Active-Low button state */
+  uint8_t raw_pressed = App_IsButtonPressed();
 
   if (raw_pressed != g_btn_last_raw)
   {
@@ -257,7 +269,17 @@ int main(void)
 {
 
   /* USER CODE BEGIN 1 */
-
+  /* Capture IWDG reset flag at the very start of main() before RCC/IWDG init touches RCC->CSR */
+  if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST) != RESET)
+  {
+    g_boot_iwdg_reset = 1U;
+  }
+  else
+  {
+    g_boot_iwdg_reset = 0U;
+  }
+  __HAL_RCC_CLEAR_RESET_FLAGS();
+  SET_BIT(RCC->CSR, RCC_CSR_RMVF);
   /* USER CODE END 1 */
 
   /* MCU Configuration--------------------------------------------------------*/
@@ -285,17 +307,15 @@ int main(void)
   MX_IWDG_Init();
   MX_TIM1_Init();
   /* USER CODE BEGIN 2 */
-  if (__HAL_RCC_GET_FLAG(RCC_FLAG_IWDGRST) != RESET)
+  /* Report Watchdog Recovery or Normal Boot over USART2 */
+  if (g_boot_iwdg_reset != 0U)
   {
-    g_boot_iwdg_reset = 1U;
     App_SendString("\r\n[RECOVERY] IWDG Reset Detected\r\n");
   }
   else
   {
-    g_boot_iwdg_reset = 0U;
     App_SendString("\r\n[BOOT] Safe PWM Controller Ready (Normal Reset)\r\n");
   }
-  __HAL_RCC_CLEAR_RESET_FLAGS();
 
   HAL_IWDG_Refresh(&hiwdg);
 
@@ -324,7 +344,7 @@ int main(void)
 
   g_uart_last_tick = HAL_GetTick();
   g_btn_debounce_tick = g_uart_last_tick;
-  if (HAL_GPIO_ReadPin(B1_GPIO_Port, B1_Pin) == GPIO_PIN_RESET)
+  if (App_IsButtonPressed() != 0U)
   {
     /* Ignore button until released if still held across an IWDG reset */
     g_btn_last_raw = 1U;
@@ -708,12 +728,17 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
   HAL_GPIO_Init(ADC_DBG_GPIO_Port, &GPIO_InitStruct);
 
-  /* Ensure PC13 (B1) operates in polled Active-Low input mode with Pull-Up */
+  /* Ensure PC13 (B1) and PB1 (Proteus button mirror) operate as Active-Low inputs with Pull-Up */
   HAL_NVIC_DisableIRQ(EXTI15_10_IRQn);
   GPIO_InitStruct.Pin = B1_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(B1_GPIO_Port, &GPIO_InitStruct);
+
+  GPIO_InitStruct.Pin = B1_SIM_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(B1_SIM_GPIO_Port, &GPIO_InitStruct);
   /* USER CODE END MX_GPIO_Init_2 */
 }
 

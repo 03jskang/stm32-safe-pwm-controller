@@ -80,6 +80,11 @@ void Error_Handler(void);
 #define ADC_DBG_Pin GPIO_PIN_0
 #define ADC_DBG_GPIO_Port GPIOB
 #endif
+/* Secondary button mirror pin (PB1) for Proteus VSM where PC13_RTC input is not modelled */
+#ifndef B1_SIM_Pin
+#define B1_SIM_Pin GPIO_PIN_1
+#define B1_SIM_GPIO_Port GPIOB
+#endif
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

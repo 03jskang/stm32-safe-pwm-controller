@@ -1,0 +1,30 @@
+# AI & Editor local configurations
+.claude/
+.vscode/
+.settings/
+
+# PlatformIO & IDE build directories
+.pio/
+Debug/
+Release/
+build/
+
+# Compiled binaries and object files
+*.elf
+*.o
+*.d
+*.su
+*.map
+*.list
+*.hex
+*.bin
+
+# Documents (prevent accidental upload of assignment specs or personal PDFs)
+*.pdf
+
+# Proteus temporary backup & workspace state files
+*.pdsbak
+*.workspace
+*.log
+Backup Of *
+Last Loaded *

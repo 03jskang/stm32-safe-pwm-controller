@@ -11,6 +11,9 @@
   - **시뮬레이션 호환:** Proteus `STM32F103C8` (LQFP48 핀맵 100% 호환 — `PC0~PC12`, `PD2` 미사용)
 - **개발 환경:** VS Code + PlatformIO (`framework = stm32cube`) + STM32CubeMX
 
+### 시스템 구성도
+![STM32F103 안전 감시형 PWM 제어기 시스템 구성](<docs/시스템 구성도.png>)
+
 ---
 
 ## 2. 시스템 스펙 (클럭 및 주변장치 6종 구성)

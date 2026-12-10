@@ -19,12 +19,21 @@ build/
 *.hex
 *.bin
 
-# Documents (prevent accidental upload of assignment specs or personal PDFs)
+# Documents & Media (prevent accidental upload of assignment specs, personal PDFs, or demo videos)
 *.pdf
+*.mp4
+*.mov
+*.avi
+*.mkv
 
 # Proteus temporary backup & workspace state files
 *.pdsbak
 *.workspace
+*.workspace.xml
 *.log
 Backup Of *
 Last Loaded *
+Project Backups/
+
+# Local duplicate backup directory
+/Embedded_task/

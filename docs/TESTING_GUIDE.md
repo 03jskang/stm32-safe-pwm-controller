@@ -41,7 +41,7 @@ Proteus에서 **`STM32F103C8`** (또는 `STM32F103R6`) 소자를 배치하고 �
 | **20 kHz PWM 파형 관측** | `PA8` (`TIM1_CH1`) | Virtual Instruments → **`OSCILLOSCOPE` (`CH A`)** | 주기 `50 µs` (`20 kHz`), 가변저항 조작 시 듀티 `0% ~ 99.9%` 변화 확인 |
 | **1 kHz ADC 토글 관측** | `PB0` | Virtual Instruments → **`OSCILLOSCOPE` (`CH B`)** | `1 ms`마다 반전되는 **`500 Hz` 구형파** (`주기 2.0 ms`, High `1 ms` / Low `1 ms`) 확인 |
 | **과전압 경고 LED** | `PA5` | **`LED-GREEN`** + 직렬 저항 **`220Ω ~ 330Ω`** → `GND` | `PA0 > 2.80 V` 시 점등, `< 2.70 V` 시 소등 |
-| **모드/리셋 버튼** | `PC13` | **`BUTTON`** → `GND` (+ `10kΩ` 풀업 저항 → `+3.3V`) | 누르면 `GND`(`LOW`)가 되는 Active-Low 회로 구성 |
+| **모드/리셋 버튼** | `PB1` (`PC13` 미러) | **`BUTTON`(`SW1`)** → `GND` (+ `10kΩ` 풀업 저항 → `+3.3V`) | Proteus `PC13_RTC` 디지털 입력 미지원 한계로 `PB1`에 연결, 풀업 저항은 **`Primitive = Digital`** 로 설정 (Active-Low) |
 | **UART 상태 모니터** | `PA2` (`USART2_TX`) | Virtual Instruments → **`VIRTUAL TERMINAL` (`RXD`)** | Virtual Terminal 속성: **`Baud Rate = 115200`**, `8 Data Bits`, `No Parity`, `1 Stop Bit` (`PA2` → 터미널 `RXD` 연결) |
 | **아날로그 기준전압** | `VDDA` / `VSSA` | `Design` → `Configure Power Rails` | `VDDA`가 `+3.3V`, `VSSA`가 `GND`에 연결되어 있는지 반드시 확인 (미연결 시 ADC가 `0` 또는 `4095`로 고정됨) |
 

@@ -80,13 +80,22 @@
 ---
 
 ## 5. 빌드 및 업로드 방법 (PlatformIO)
+
+본 프로젝트는 `platformio.ini`에 **실보드용(`nucleo_f103rb`, 기본 타깃)** 과 **Proteus 시뮬레이션용(`proteus_f103c8`)** 두 환경을 분리해 구성했습니다.
+
+| 환경 (`-e`) | 대상 MCU / 보드 | 용도 및 생성 경로 |
+| :--- | :--- | :--- |
+| **`nucleo_f103rb`** *(기본값)* | `STM32F103RB` (LQFP64, 128 KB Flash) | 실보드 업로드용 — `.pio/build/nucleo_f103rb/firmware.{elf,hex}` |
+| **`proteus_f103c8`** | `STM32F103C8` (LQFP48, 64 KB Flash, `-DPROTEUS_SIM`) | Proteus 시뮬레이션용 — `.pio/build/proteus_f103c8/firmware.{elf,hex}` |
+
 ```bash
-# 실보드(Nucleo-F103RB) 빌드 및 업로드
+# 1) 실보드(Nucleo-F103RB) 빌드 및 업로드 (기본 환경)
 pio run -e nucleo_f103rb
 pio run -e nucleo_f103rb -t upload
 pio device monitor -b 115200
 
-# Proteus 시뮬레이션용(STM32F103C8) ELF/HEX 이미지 생성
+# 2) Proteus 시뮬레이션용(STM32F103C8) ELF/HEX 이미지 생성 (시뮬레이션 실행 전 필수)
 pio run -e proteus_f103c8
 ```
+> **Proteus 실행 시 주의:** `.pio/` 빌드 산출물은 `.gitignore`로 제외되어 있으며, VS Code 기본 빌드(`Build`)는 `default_envs = nucleo_f103rb`만 빌드합니다. `Embedded_task.pdsprj`는 `.pio\build\proteus_f103c8\firmware.elf`를 참조하므로 **Proteus 실행 전 반드시 `pio run -e proteus_f103c8`을 실행**하거나, VS Code 명령 팔레트(`Ctrl+Shift+P`)에서 `PlatformIO: Toggle between Multi Environment Project Tasks` (또는 `Pick Project Environment`)로 `proteus_f103c8` 환경을 선택해 빌드해 주세요.
 - 상세 회로 연결 및 계측 절차는 [`docs/TESTING_GUIDE.md`](docs/TESTING_GUIDE.md)를 참고하세요.

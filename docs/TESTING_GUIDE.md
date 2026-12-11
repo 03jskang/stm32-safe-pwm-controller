@@ -24,12 +24,12 @@
 
 ## 2. Proteus 8 (`STM32F103C8`) 시뮬레이션 테스트 방법
 
-### 2.1 시뮬레이션용 HEX / ELF 빌드
-터미널에서 아래 명령을 실행하면 `.pio/build/proteus_f103c8/firmware.hex` (및 `firmware.elf`)가 생성됩니다.
+### 2.1 시뮬레이션용 HEX / ELF 빌드 (`proteus_f103c8` 환경 지정 필수)
+기본 빌드(`pio run` / VS Code `Build`)는 실보드용 `nucleo_f103rb`만 빌드합니다. Proteus 회로(`Embedded_task.pdsprj`)는 **`STM32F103C8`** 전용 환경의 `.pio/build/proteus_f103c8/firmware.elf`를 참조하므로, 터미널에서 아래 명령을 실행하거나 VS Code에서 `PlatformIO: Toggle between Multi Environment Project Tasks` → `proteus_f103c8` → `Build`를 실행해 `firmware.elf`와 `firmware.hex`를 생성합니다.
 ```bash
 pio run -e proteus_f103c8
 ```
-> **팁:** Proteus 버전에 따라 GCC 최신 ELF(DWARF) 포맷 경고가 뜰 수 있으므로, `Program File`에는 **`firmware.hex`** 지정을 권장합니다 (`platformio.ini`에 `-gdwarf-4` 및 자동 `.hex` 생성 스크립트가 이미 적용되어 있습니다).
+> **팁:** `platformio.ini`에 `-gdwarf-4` 및 자동 `.hex` 생성 스크립트(`scripts/gen_hex.py`)가 적용되어 있어 `firmware.elf`와 `firmware.hex`가 함께 생성됩니다. Proteus 버전에 따라 ELF 경고가 뜰 경우 `U1`의 `Program File`을 같은 폴더의 **`firmware.hex`** 로 지정해도 동일하게 동작합니다.
 
 ### 2.2 Proteus 회로 구성 부품 및 핀 배선표
 Proteus에서 **`STM32F103C8`** (또는 `STM32F103R6`) 소자를 배치하고 아래와 같이 배선합니다.

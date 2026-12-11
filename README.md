@@ -35,7 +35,7 @@
 | :--- | :--- | :--- | :--- |
 | **필수 1** | **`ADC1`** (+`TIM3` TRGO) | `PA0` (`ADC1_IN0`) | • **`TIM3` 트리거 주파수:** `72 MHz / ((71 + 1) × (999 + 1)) = 1,000 Hz` (`1 ms` 주기 `TRGO` Update Event)<br>• **`ADC1` 설정:** Continuous `Disabled`, External Trigger = `TIM3 TRGO`, Sampling Time = `55.5 Cycles`<br>• **변환 소요 시간:** `(55.5 + 12.5) / 12 MHz ≈ 5.67 µs` |
 | **필수 2** | **`TIM1`** (PWM 출력) | `PA8` (`TIM1_CH1`) | • **PWM 주파수:** `72 MHz / ((0 + 1) × (3599 + 1)) = 20,000 Hz` (`20 kHz`, 주기 `50 µs`)<br>• **듀티 분해능:** `CCR = 0 ~ 3599` (`3600` 단계, Auto-reload preload `Enable`, 고급 타이머 `MOE` 활성화) |
-| **필수 3** | **`USART2`** (모니터링) | `PA2`(TX), `PA3`(RX) | • **통신 규격:** Asynchronous `115200 bps`, `8N1` (ST-LINK USB VCP 직결)<br>• **출력 주기:** `200 ms`마다 전압(`mV`), 듀티(`%`), 모드, 과전압 경고, 부팅 리셋 원인 전송 |
+| **필수 3** | **`USART2`** (모니터링) | `PA2`(TX), `PA3`(RX) | • **통신 규격:** Asynchronous `115200 bps`, `8N1` (ST-LINK USB VCP 직결)<br>• **보레이트 계산 (`APB1 = 36 MHz`, Oversampling 16):** `USARTDIV = 36,000,000 / (16 × 115200) = 19.53` → `DIV_Mantissa = 19`, `DIV_Fraction = round(0.53 × 16) = 8` → **`USART2->BRR = 0x138`** → 실제 `36 MHz / (16 × 19.5) ≈ 115,385 bps` (오차 `+0.16%`)<br>• **출력 주기:** `200 ms`마다 전압(`mV`), 듀티(`%`), 모드, 과전압 경고, 부팅 리셋 원인 전송 |
 
 #### 후보 주변장치 (3종)
 | 구분 | 주변장치 | 사용 핀 | 핵심 설정 및 계산식 |
